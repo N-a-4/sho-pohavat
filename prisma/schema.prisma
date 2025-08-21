@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        BigInt @id
+  name      String?
+  username  String?
+  createdAt DateTime @default(now())
+  dishes    Dish[]
+  menus     Menu[]
+}
+
+model Unit {
+  id       Int     @id @default(autoincrement())
+  code     String  @unique
+  type     String  // mass | volume | count
+  toBase   Float   // coefficient to base unit (g/ml/pcs)
+  items    DishItem[]
+  @@map("units")
+}
+
+model Ingredient {
+  id             Int     @id @default(autoincrement())
+  name           String  @unique
+  defaultUnitId  Int
+  category       String?
+  defaultUnit    Unit    @relation(fields: [defaultUnitId], references: [id])
+  dishItems      DishItem[]
+  shoppingItems  ShoppingListItem[]
+  @@map("ingredients")
+}
+
+model Dish {
+  id          Int      @id @default(autoincrement())
+  userId      BigInt
+  title       String
+  description String?
+  portions    Int      @default(1)
+  isPublic    Boolean  @default(false)
+  user        User     @relation(fields: [userId], references: [id])
+  items       DishItem[]
+  menuLinks   MenuDish[]
+  @@map("dishes")
+}
+
+model DishItem {
+  id           Int    @id @default(autoincrement())
+  dishId       Int
+  ingredientId Int
+  unitId       Int
+  quantity     Float
+  dish         Dish @relation(fields: [dishId], references: [id])
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  unit         Unit @relation(fields: [unitId], references: [id])
+  @@map("dish_items")
+}
+
+model Menu {
+  id        Int      @id @default(autoincrement())
+  userId    BigInt
+  title     String
+  dateFrom  DateTime
+  dateTo    DateTime
+  user      User     @relation(fields: [userId], references: [id])
+  dishes    MenuDish[]
+  shopping  ShoppingList[]
+  @@map("menus")
+}
+
+model MenuDish {
+  id              Int   @id @default(autoincrement())
+  menuId          Int
+  dishId          Int
+  plannedPortions Int   @default(1)
+  menu            Menu  @relation(fields: [menuId], references: [id])
+  dish            Dish  @relation(fields: [dishId], references: [id])
+  @@map("menu_dishes")
+}
+
+model ShoppingList {
+  id        Int      @id @default(autoincrement())
+  menuId    Int
+  createdAt DateTime @default(now())
+  menu      Menu     @relation(fields: [menuId], references: [id])
+  items     ShoppingListItem[]
+  @@map("shopping_lists")
+}
+
+model ShoppingListItem {
+  id               Int   @id @default(autoincrement())
+  shoppingListId   Int
+  ingredientId     Int
+  quantityBase     Float
+  checked          Boolean @default(false)
+  shoppingList     ShoppingList @relation(fields: [shoppingListId], references: [id])
+  ingredient       Ingredient @relation(fields: [ingredientId], references: [id])
+  @@map("shopping_list_items")
+}
